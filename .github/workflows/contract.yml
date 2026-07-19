@@ -11,7 +11,7 @@ name: Contract tests
 #   • on demand via workflow_dispatch
 #
 # Caching layered in:
-#   • pnpm store        → actions/setup-node@v6 with cache: pnpm
+#   • pnpm store        → actions/setup-node@v7 with cache: pnpm
 #   • uv / pip wheels   → astral-sh/setup-uv (SHA-pinned) with enable-cache
 #   • vas3k.club checkout itself is intentionally NOT cached — we want the ref
 #     pin to be the only knob controlling which upstream we test against.
@@ -100,7 +100,7 @@ jobs:
 
       - uses: pnpm/action-setup@078e9d416474b29c0c387560859308974f7e9c53 # v6.0.1
 
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: pnpm
