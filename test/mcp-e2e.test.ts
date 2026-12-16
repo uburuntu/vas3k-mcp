@@ -316,8 +316,8 @@ describe("MyMCPFull — write tools", () => {
     fetchMock.mockResolvedValueOnce(jsonResponse(body, init));
   const call = (name: string, args: Record<string, unknown>) =>
     client.callTool({ name, arguments: args });
-  const url = () => fetchMock.mock.calls[0]?.[0] as string;
-  const method = () => (fetchMock.mock.calls[0]?.[1] as RequestInit).method;
+  const url = (i = 0) => fetchMock.mock.calls[i]?.[0] as string;
+  const method = (i = 0) => (fetchMock.mock.calls[i]?.[1] as RequestInit).method;
 
   it("listTools — 12 read + 11 write = 23 total", async () => {
     const { tools } = await client.listTools();
@@ -357,54 +357,58 @@ describe("MyMCPFull — write tools", () => {
   });
 
   it.each([
-    ["upvote_post", { post_slug: "hello" }, "/post/hello/upvote/?is_ajax=1"],
-    ["retract_post_vote", { post_slug: "hello" }, "/post/hello/retract_vote/?is_ajax=1"],
-    ["bookmark_post", { post_slug: "hello" }, "/post/hello/bookmark/?is_ajax=1"],
-    ["toggle_post_subscription", { post_slug: "h" }, "/post/h/subscription/?is_ajax=1"],
-    ["toggle_event_participation", { post_slug: "h" }, "/post/h/participate/?is_ajax=1"],
-    ["toggle_friend", { user_slug: "v" }, "/user/v/friend/?is_ajax=1"],
-    ["subscribe_room", { room_slug: "ai" }, "/room/ai/subscribe/?is_ajax=1"],
-    ["mute_room", { room_slug: "ai" }, "/room/ai/mute/?is_ajax=1"],
-    ["toggle_profile_tag", { tag_code: "rust" }, "/profile/tag/rust/toggle/?is_ajax=1"],
-    [
-      "upvote_comment",
-      { comment_id: SAMPLE_COMMENT_UUID },
-      `/comment/${SAMPLE_COMMENT_UUID}/upvote/?is_ajax=1`,
-    ],
-    [
-      "retract_comment_vote",
-      { comment_id: SAMPLE_COMMENT_UUID },
-      `/comment/${SAMPLE_COMMENT_UUID}/retract_vote/?is_ajax=1`,
-    ],
-  ] as const)("%s POSTs to %s", async (name, args, path) => {
-    // One canned response that satisfies every write tool's outputSchema —
-    // unioned fields cover toggle (status), retract (success), upvote
-    // (upvoted_timestamp + post/comment), and toggle_profile_tag (tag).
+    ["upvote_post", { post_slug: "hello" }, "POST", "/post/hello/votes.json"],
+    ["retract_post_vote", { post_slug: "hello" }, "DELETE", "/post/hello/votes.json"],
+    ["upvote_comment", { comment_id: SAMPLE_COMMENT_UUID }, "POST", `/comment/${SAMPLE_COMMENT_UUID}/votes.json`],
+    ["retract_comment_vote", { comment_id: SAMPLE_COMMENT_UUID }, "DELETE", `/comment/${SAMPLE_COMMENT_UUID}/votes.json`],
+  ] as const)("%s sends %s to %s", async (name, args, expectedMethod, path) => {
     next({
-      status: "created",
-      success: true,
       post: { upvotes: 1 },
       comment: { upvotes: 1 },
-      tag: { code: "rust", name: "Rust", color: "#fa0" },
+      is_voted: expectedMethod === "POST",
       upvoted_timestamp: 0,
     });
     const r = await call(name, args);
     expect(r.isError, text(r)).toBeFalsy();
     expect(url()).toBe(BASE_URL + path);
-    expect(method()).toBe("POST");
+    expect(method()).toBe(expectedMethod);
+  });
+
+  it.each([
+    ["bookmark_post", { post_slug: "hello" }, "/post/hello/bookmarks.json"],
+    ["toggle_post_subscription", { post_slug: "h" }, "/post/h/subscriptions.json"],
+    ["toggle_event_participation", { post_slug: "h" }, "/post/h/participants.json"],
+    ["toggle_friend", { user_slug: "v" }, "/user/v/friends.json"],
+    ["subscribe_room", { room_slug: "ai" }, "/room/ai/subscriptions.json"],
+    ["mute_room", { room_slug: "ai" }, "/room/ai/mutes.json"],
+    ["toggle_profile_tag", { tag_code: "rust" }, "/profile/tags/rust.json"],
+  ] as const)("%s toggles %s via GET then POST", async (name, args, path) => {
+    next({ status: "deleted" });
+    next({
+      status: "created",
+      tag: { code: "rust", name: "Rust", color: "#fa0" },
+    });
+    const r = await call(name, args);
+    expect(r.isError, text(r)).toBeFalsy();
+    expect(url(0)).toBe(BASE_URL + path);
+    expect(method(0)).toBe("GET");
+    expect(url(1)).toBe(BASE_URL + path);
+    expect(method(1)).toBe("POST");
   });
 
   it("upvote_post — structured response carries the new upvote count", async () => {
-    next({ post: { upvotes: 7 }, upvoted_timestamp: 1700000000000 });
+    next({ post: { upvotes: 7 }, is_voted: true, upvoted_timestamp: 1700000000000 });
     const r = await call("upvote_post", { post_slug: "hello" });
     expect(r.structuredContent).toEqual({
       post: { upvotes: 7 },
+      is_voted: true,
       upvoted_timestamp: 1700000000000,
     });
   });
 
   it("toggle_profile_tag — structured response includes the affected tag record", async () => {
-    next({ status: "created", tag: { code: "rust", name: "Rust", color: "#fa0" } });
+    next({ status: "deleted", is_active: false, tag: { code: "rust", name: "Rust", color: "#fa0" } });
+    next({ status: "created", is_active: true, tag: { code: "rust", name: "Rust", color: "#fa0" } });
     const r = await call("toggle_profile_tag", { tag_code: "rust" });
     expect(r.structuredContent).toMatchObject({ status: "created", tag: { code: "rust" } });
   });

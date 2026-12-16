@@ -172,7 +172,7 @@ export class MyMCPFull extends MyMCP {
       {
         title: "Retract post upvote",
         description:
-          "Retract the user's upvote on a post. Idempotent — `success:false` in the response means there was no vote to retract; `success:true` means a vote was removed and the upvote count decremented.",
+          "Retract the user's upvote on a post. Idempotent — returns the updated upvote count with `is_voted: false`.",
         inputSchema: { post_slug: POST_SLUG },
         outputSchema: postRetractResponseShape,
         annotations: DESTRUCTIVE_IDEMPOTENT_ANNOTATIONS,
@@ -229,7 +229,7 @@ export class MyMCPFull extends MyMCP {
       {
         title: "Retract comment upvote",
         description:
-          "Retract the user's upvote on a comment. Idempotent — `success:false` if there was no vote to retract.",
+          "Retract the user's upvote on a comment. Idempotent — returns the updated upvote count with `is_voted: false`.",
         inputSchema: { comment_id: COMMENT_ID },
         outputSchema: commentRetractResponseShape,
         annotations: DESTRUCTIVE_IDEMPOTENT_ANNOTATIONS,

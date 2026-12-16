@@ -128,33 +128,45 @@ describe.skipIf(!serviceToken)("vas3k.club contract @ %s".replace("%s", baseUrl)
   const friendSlug = process.env.VAS3K_TEST_FRIEND_SLUG;
 
   it.skipIf(!postSlug)("upvote_post + retract_post_vote round-trip", async () => {
-    await client.upvotePost(postSlug!);
-    await client.retractPostVote(postSlug!);
+    const up = (await client.upvotePost(postSlug!)) as { is_voted?: boolean };
+    expect(up.is_voted).toBe(true);
+    const down = (await client.retractPostVote(postSlug!)) as { is_voted?: boolean };
+    expect(down.is_voted).toBe(false);
   });
 
   it.skipIf(!postSlug)("bookmark_post toggles cleanly twice", async () => {
-    await client.bookmarkPost(postSlug!); // on
-    await client.bookmarkPost(postSlug!); // off — back to baseline
+    const first = (await client.bookmarkPost(postSlug!)) as { status: string };
+    const second = (await client.bookmarkPost(postSlug!)) as { status: string };
+    expect(first.status).toBe("created");
+    expect(second.status).toBe("deleted");
   });
 
   it.skipIf(!postSlug)("toggle_post_subscription toggles cleanly twice", async () => {
-    await client.togglePostSubscription(postSlug!);
-    await client.togglePostSubscription(postSlug!);
+    const first = (await client.togglePostSubscription(postSlug!)) as { status: string };
+    const second = (await client.togglePostSubscription(postSlug!)) as { status: string };
+    expect(first.status).toBe("created");
+    expect(second.status).toBe("deleted");
   });
 
   it.skipIf(!roomSlug)("subscribe_room toggles cleanly twice", async () => {
-    await client.subscribeRoom(roomSlug!);
-    await client.subscribeRoom(roomSlug!);
+    const first = (await client.subscribeRoom(roomSlug!)) as { status: string };
+    const second = (await client.subscribeRoom(roomSlug!)) as { status: string };
+    expect(first.status).toBe("created");
+    expect(second.status).toBe("deleted");
   });
 
   it.skipIf(!roomSlug)("mute_room toggles cleanly twice", async () => {
-    await client.muteRoom(roomSlug!);
-    await client.muteRoom(roomSlug!);
+    const first = (await client.muteRoom(roomSlug!)) as { status: string };
+    const second = (await client.muteRoom(roomSlug!)) as { status: string };
+    expect(first.status).toBe("created");
+    expect(second.status).toBe("deleted");
   });
 
   it.skipIf(!friendSlug)("toggle_friend toggles cleanly twice", async () => {
-    await client.toggleFriend(friendSlug!);
-    await client.toggleFriend(friendSlug!);
+    const first = (await client.toggleFriend(friendSlug!)) as { status: string };
+    const second = (await client.toggleFriend(friendSlug!)) as { status: string };
+    expect(first.status).toBe("created");
+    expect(second.status).toBe("deleted");
   });
 
   it("invalid post slug rejects before fetch (slug validation)", () => {

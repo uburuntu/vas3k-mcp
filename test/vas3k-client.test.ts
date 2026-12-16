@@ -242,50 +242,78 @@ describe("Vas3kClient", () => {
   });
 
   // ---------- write methods ----------
-  // The write surface delegates to a single `postAction` helper that always
-  // appends `?is_ajax=1` and sends `method: POST`. Verify the URL, query, and
-  // method for one tool per category, plus slug/uuid validation.
+  // Vote endpoints use POST (upvote) / DELETE (retract) directly on `.json`
+  // routes. Toggle endpoints GET current state and then POST (when deleted) or
+  // DELETE (when created) to preserve toggle semantics.
 
   describe("write actions", () => {
     const VALID_UUID = "8e3a73b9-31fc-4abc-8a7e-1c3a40e5d6f2";
 
     it.each([
-      ["bookmarkPost", "post/x/bookmark/", "x"],
-      ["upvotePost", "post/x/upvote/", "x"],
-      ["retractPostVote", "post/x/retract_vote/", "x"],
-      ["togglePostSubscription", "post/x/subscription/", "x"],
-      ["toggleEventParticipation", "post/x/participate/", "x"],
-      ["toggleFriend", "user/x/friend/", "x"],
-      ["subscribeRoom", "room/x/subscribe/", "x"],
-      ["muteRoom", "room/x/mute/", "x"],
-      ["toggleProfileTag", "profile/tag/x/toggle/", "x"],
-    ] as const)("%s POSTs to /%s with ?is_ajax=1", async (method, path, slug) => {
-      fetchMock.mockResolvedValueOnce(jsonResponse({ status: "created" }));
+      ["upvotePost", "POST", "post/x/votes.json", "x"],
+      ["retractPostVote", "DELETE", "post/x/votes.json", "x"],
+    ] as const)("%s sends %s to /%s", async (method, httpMethod, path, slug) => {
+      fetchMock.mockResolvedValueOnce(
+        jsonResponse({ post: { upvotes: 1 }, is_voted: httpMethod === "POST", upvoted_timestamp: 0 }),
+      );
       const client = new Vas3kClient({ baseUrl: BASE, accessToken: "t" });
       await (client[method as keyof Vas3kClient] as any)(slug);
 
       const [url, init] = fetchMock.mock.calls[0]!;
-      expect(url).toBe(`${BASE}/${path}?is_ajax=1`);
-      expect((init as RequestInit).method).toBe("POST");
-      // Bearer header still flows through on writes.
+      expect(url).toBe(`${BASE}/${path}`);
+      expect((init as RequestInit).method).toBe(httpMethod);
       expect((init as RequestInit).headers).toMatchObject({
         Authorization: "Bearer t",
       });
     });
 
     it.each([
-      ["upvoteComment", `comment/${VALID_UUID}/upvote/`],
-      ["retractCommentVote", `comment/${VALID_UUID}/retract_vote/`],
-    ] as const)("%s validates UUID and POSTs to /%s", async (method, path) => {
+      ["bookmarkPost", "post/x/bookmarks.json", "x"],
+      ["togglePostSubscription", "post/x/subscriptions.json", "x"],
+      ["toggleEventParticipation", "post/x/participants.json", "x"],
+      ["toggleFriend", "user/x/friends.json", "x"],
+      ["subscribeRoom", "room/x/subscriptions.json", "x"],
+      ["muteRoom", "room/x/mutes.json", "x"],
+      ["toggleProfileTag", "profile/tags/x.json", "x"],
+    ] as const)("%s toggles /%s via GET then POST/DELETE", async (method, path, slug) => {
+      fetchMock
+        .mockResolvedValueOnce(jsonResponse({ status: "deleted" }))
+        .mockResolvedValueOnce(jsonResponse({ status: "created" }));
+      const client = new Vas3kClient({ baseUrl: BASE, accessToken: "t" });
+      await (client[method as keyof Vas3kClient] as any)(slug);
+
+      expect(fetchMock.mock.calls).toHaveLength(2);
+      const [getUrl, getInit] = fetchMock.mock.calls[0]!;
+      expect(getUrl).toBe(`${BASE}/${path}`);
+      expect((getInit as RequestInit).method).toBe("GET");
+      const [writeUrl, writeInit] = fetchMock.mock.calls[1]!;
+      expect(writeUrl).toBe(`${BASE}/${path}`);
+      expect((writeInit as RequestInit).method).toBe("POST");
+      expect((writeInit as RequestInit).headers).toMatchObject({
+        Authorization: "Bearer t",
+      });
+
+      fetchMock.mockReset();
+      fetchMock
+        .mockResolvedValueOnce(jsonResponse({ status: "created" }))
+        .mockResolvedValueOnce(jsonResponse({ status: "deleted" }));
+      await (client[method as keyof Vas3kClient] as any)(slug);
+      expect((fetchMock.mock.calls[1]![1] as RequestInit).method).toBe("DELETE");
+    });
+
+    it.each([
+      ["upvoteComment", "POST", `comment/${VALID_UUID}/votes.json`],
+      ["retractCommentVote", "DELETE", `comment/${VALID_UUID}/votes.json`],
+    ] as const)("%s validates UUID and sends %s to /%s", async (method, httpMethod, path) => {
       fetchMock.mockResolvedValueOnce(
-        jsonResponse({ comment: { upvotes: 1 }, upvoted_timestamp: 0 }),
+        jsonResponse({ comment: { upvotes: 1 }, is_voted: httpMethod === "POST", upvoted_timestamp: 0 }),
       );
       const client = new Vas3kClient({ baseUrl: BASE, accessToken: "t" });
       await (client[method as keyof Vas3kClient] as any)(VALID_UUID);
 
       const [url, init] = fetchMock.mock.calls[0]!;
-      expect(url).toBe(`${BASE}/${path}?is_ajax=1`);
-      expect((init as RequestInit).method).toBe("POST");
+      expect(url).toBe(`${BASE}/${path}`);
+      expect((init as RequestInit).method).toBe(httpMethod);
     });
 
     it("comment write actions reject malformed UUIDs before fetching", async () => {
