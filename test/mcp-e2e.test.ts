@@ -417,8 +417,16 @@ describe("MyMCPFull — write tools", () => {
   });
 
   it("toggle_profile_tag — structured response includes the affected tag record", async () => {
-    next({ status: "deleted", is_active: false, tag: { code: "rust", name: "Rust", color: "#fa0" } });
-    next({ status: "created", is_active: true, tag: { code: "rust", name: "Rust", color: "#fa0" } });
+    next({
+      status: "deleted",
+      is_active: false,
+      tag: { code: "rust", name: "Rust", color: "#fa0" },
+    });
+    next({
+      status: "created",
+      is_active: true,
+      tag: { code: "rust", name: "Rust", color: "#fa0" },
+    });
     const r = await call("toggle_profile_tag", { tag_code: "rust" });
     expect(r.structuredContent).toMatchObject({ status: "created", tag: { code: "rust" } });
   });
