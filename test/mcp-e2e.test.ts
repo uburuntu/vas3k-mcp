@@ -359,8 +359,18 @@ describe("MyMCPFull — write tools", () => {
   it.each([
     ["upvote_post", { post_slug: "hello" }, "POST", "/post/hello/votes.json"],
     ["retract_post_vote", { post_slug: "hello" }, "DELETE", "/post/hello/votes.json"],
-    ["upvote_comment", { comment_id: SAMPLE_COMMENT_UUID }, "POST", `/comment/${SAMPLE_COMMENT_UUID}/votes.json`],
-    ["retract_comment_vote", { comment_id: SAMPLE_COMMENT_UUID }, "DELETE", `/comment/${SAMPLE_COMMENT_UUID}/votes.json`],
+    [
+      "upvote_comment",
+      { comment_id: SAMPLE_COMMENT_UUID },
+      "POST",
+      `/comment/${SAMPLE_COMMENT_UUID}/votes.json`,
+    ],
+    [
+      "retract_comment_vote",
+      { comment_id: SAMPLE_COMMENT_UUID },
+      "DELETE",
+      `/comment/${SAMPLE_COMMENT_UUID}/votes.json`,
+    ],
   ] as const)("%s sends %s to %s", async (name, args, expectedMethod, path) => {
     next({
       post: { upvotes: 1 },

@@ -274,7 +274,10 @@ export const postUpvoteResponseShape = {
   post: z.object({
     upvotes: z.number().int().describe("Total upvotes after this call"),
   }),
-  is_voted: z.boolean().optional().describe("Whether the authenticated user currently upvotes this post"),
+  is_voted: z
+    .boolean()
+    .optional()
+    .describe("Whether the authenticated user currently upvotes this post"),
   upvoted_timestamp: z
     .number()
     .int()

@@ -254,7 +254,11 @@ describe("Vas3kClient", () => {
       ["retractPostVote", "DELETE", "post/x/votes.json", "x"],
     ] as const)("%s sends %s to /%s", async (method, httpMethod, path, slug) => {
       fetchMock.mockResolvedValueOnce(
-        jsonResponse({ post: { upvotes: 1 }, is_voted: httpMethod === "POST", upvoted_timestamp: 0 }),
+        jsonResponse({
+          post: { upvotes: 1 },
+          is_voted: httpMethod === "POST",
+          upvoted_timestamp: 0,
+        }),
       );
       const client = new Vas3kClient({ baseUrl: BASE, accessToken: "t" });
       await (client[method as keyof Vas3kClient] as any)(slug);
@@ -306,7 +310,11 @@ describe("Vas3kClient", () => {
       ["retractCommentVote", "DELETE", `comment/${VALID_UUID}/votes.json`],
     ] as const)("%s validates UUID and sends %s to /%s", async (method, httpMethod, path) => {
       fetchMock.mockResolvedValueOnce(
-        jsonResponse({ comment: { upvotes: 1 }, is_voted: httpMethod === "POST", upvoted_timestamp: 0 }),
+        jsonResponse({
+          comment: { upvotes: 1 },
+          is_voted: httpMethod === "POST",
+          upvoted_timestamp: 0,
+        }),
       );
       const client = new Vas3kClient({ baseUrl: BASE, accessToken: "t" });
       await (client[method as keyof Vas3kClient] as any)(VALID_UUID);
