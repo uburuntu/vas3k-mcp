@@ -18,20 +18,20 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "@cloudflare/workers-oauth-provider": "^0.4.0",
+    "@cloudflare/workers-oauth-provider": "^0.8.1",
     "@modelcontextprotocol/sdk": "^1.29.0",
-    "agents": "^0.11.4",
-    "hono": "^4.12.14",
-    "zod": "^4.3.6"
+    "agents": "^0.17.3",
+    "hono": "^4.12.27",
+    "zod": "^4.4.3"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.4.12",
+    "@biomejs/biome": "^2.5.2",
     "@cloudflare/workers-types": "^4.20260418.1",
     "@types/node": "^25.6.0",
     "typescript": "^6.0.3",
     "vite": "^7.0.0",
-    "vitest": "^4.1.4",
-    "wrangler": "^4.83.0"
+    "vitest": "^4.1.9",
+    "wrangler": "^4.107.0"
   },
   "packageManager": "pnpm@10.33.0",
   "engines": {
