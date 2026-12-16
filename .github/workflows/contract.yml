@@ -80,10 +80,10 @@ jobs:
 
     steps:
       - name: Checkout vas3k-mcp
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Checkout vas3k.club
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           repository: vas3k/vas3k.club
           ref: ${{ env.VAS3K_REF }}
