@@ -274,31 +274,38 @@ export const postUpvoteResponseShape = {
   post: z.object({
     upvotes: z.number().int().describe("Total upvotes after this call"),
   }),
+  is_voted: z
+    .boolean()
+    .optional()
+    .describe("Whether the authenticated user currently upvotes this post"),
   upvoted_timestamp: z
     .number()
     .int()
-    .describe("Epoch milliseconds of the upvote, or 0 if the call was a no-op"),
+    .describe("Epoch milliseconds of the upvote, or 0 if not voted"),
 };
 export const postUpvoteResponseSchema = z.object(postUpvoteResponseShape);
 
 /** Shape returned by retract_post_vote. */
 export const postRetractResponseShape = {
-  success: z.boolean().describe("False if there was no vote to retract"),
   post: z.object({ upvotes: z.number().int() }),
+  is_voted: z.boolean().optional().describe("False after retracting the vote"),
+  upvoted_timestamp: z.number().int().optional(),
 };
 export const postRetractResponseSchema = z.object(postRetractResponseShape);
 
 /** Shape returned by upvote_comment. */
 export const commentUpvoteResponseShape = {
   comment: z.object({ upvotes: z.number().int() }),
+  is_voted: z.boolean().optional(),
   upvoted_timestamp: z.number().int(),
 };
 export const commentUpvoteResponseSchema = z.object(commentUpvoteResponseShape);
 
 /** Shape returned by retract_comment_vote. */
 export const commentRetractResponseShape = {
-  success: z.boolean(),
   comment: z.object({ upvotes: z.number().int() }),
+  is_voted: z.boolean().optional(),
+  upvoted_timestamp: z.number().int().optional(),
 };
 export const commentRetractResponseSchema = z.object(commentRetractResponseShape);
 

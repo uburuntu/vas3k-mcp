@@ -57,7 +57,7 @@ jobs:
 
     services:
       postgres:
-        image: postgres:14-alpine
+        image: public.ecr.aws/docker/library/postgres:16-alpine
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
@@ -70,7 +70,7 @@ jobs:
           --health-retries 5
 
       redis:
-        image: redis:6-alpine
+        image: public.ecr.aws/docker/library/redis:6-alpine
         ports: ["6379:6379"]
         options: >-
           --health-cmd "redis-cli ping"
@@ -91,12 +91,12 @@ jobs:
 
       - uses: actions/setup-python@v6
         with:
-          python-version: "3.12"
+          python-version: "3.14"
 
       - uses: astral-sh/setup-uv@11f9893b081a58869d3b5fccaea48c9e9e46f990 # v8.3.2
         with:
           enable-cache: true
-          cache-dependency-glob: "vas3k.club/Pipfile.lock"
+          cache-dependency-glob: "vas3k.club/uv.lock"
 
       - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
 
@@ -110,10 +110,7 @@ jobs:
 
       - name: Install Django deps
         working-directory: vas3k.club
-        run: |
-          uv pip install --system pipenv
-          pipenv requirements --dev > requirements.txt
-          uv pip install --system -r requirements.txt
+        run: uv sync --frozen
 
       - name: Migrate database
         working-directory: vas3k.club
@@ -127,7 +124,7 @@ jobs:
           DEBUG: "true"
           TESTS_RUN: "da"
           PYTHONUNBUFFERED: "1"
-        run: python3 manage.py migrate --noinput
+        run: uv run python manage.py migrate --noinput
 
       - name: Bootstrap fixtures (user, OAuth app, post, room, friend)
         id: bootstrap
@@ -148,7 +145,7 @@ jobs:
         # pattern matching (NOT `tail -n 1`) so future Django chatter can't
         # pollute the values. stderr is intentionally NOT swallowed.
         run: |
-          out=$(python3 manage.py shell -c "$(cat ${GITHUB_WORKSPACE}/ci/bootstrap.py)")
+          out=$(uv run python manage.py shell -c "$(cat ${GITHUB_WORKSPACE}/ci/bootstrap.py)")
           extract() { printf '%s\n' "$out" | sed -n "s/^$1=//p" | head -n 1; }
           token=$(extract SERVICE_TOKEN)
           post=$(extract POST_SLUG)
@@ -180,7 +177,7 @@ jobs:
           TESTS_RUN: "da"
           PYTHONUNBUFFERED: "1"
         run: |
-          nohup python3 manage.py runserver 0.0.0.0:8000 > /tmp/django.log 2>&1 &
+          nohup uv run python manage.py runserver 0.0.0.0:8000 > /tmp/django.log 2>&1 &
           for i in $(seq 1 60); do
             if curl -fsS http://localhost:8000/feed.json > /dev/null; then
               echo "Django is up after ${i}s"; exit 0

@@ -223,48 +223,47 @@ export class Vas3kClient {
     this.request<unknown>("/search/tags.json", { params });
 
   // ---- write operations ---------------------------------------------------
-  // Each write hits an `@api(require_auth=True) @require_http_methods(['POST'])`
-  // view that returns a JSON envelope. We append `?is_ajax=1` so the upstream
-  // reliably returns JSON (the `@api` decorator otherwise sniffs the request).
-  // vas3k.club ships without `CsrfViewMiddleware`, so Bearer-authed POSTs work
-  // without a CSRF token. (Verified in reference/club/settings.py — see
-  // commit-time README CI/CD section.)
+  // Upstream vas3k.club exposes RESTful `.json` `@api(require_auth=True)` views
+  // supporting GET (inspect current state), POST (idempotent create/enable),
+  // and DELETE (idempotent delete/disable) without `CsrfViewMiddleware`.
 
-  private postAction<T>(path: string): Promise<T> {
-    return this.request<T>(path, { method: "POST", params: { is_ajax: "1" } });
-  }
+  private toggleAction = async <T>(path: string): Promise<T> => {
+    const current = await this.request<{ status?: string }>(path, { method: "GET" });
+    const method = current.status === "created" ? "DELETE" : "POST";
+    return this.request<T>(path, { method });
+  };
 
   bookmarkPost = (postSlug: string) => {
     assertSlug(postSlug);
-    return this.postAction<unknown>(`/post/${postSlug}/bookmark/`);
+    return this.toggleAction<unknown>(`/post/${postSlug}/bookmarks.json`);
   };
   upvotePost = (postSlug: string) => {
     assertSlug(postSlug);
-    return this.postAction<unknown>(`/post/${postSlug}/upvote/`);
+    return this.request<unknown>(`/post/${postSlug}/votes.json`, { method: "POST" });
   };
   retractPostVote = (postSlug: string) => {
     assertSlug(postSlug);
-    return this.postAction<unknown>(`/post/${postSlug}/retract_vote/`);
+    return this.request<unknown>(`/post/${postSlug}/votes.json`, { method: "DELETE" });
   };
   togglePostSubscription = (postSlug: string) => {
     assertSlug(postSlug);
-    return this.postAction<unknown>(`/post/${postSlug}/subscription/`);
+    return this.toggleAction<unknown>(`/post/${postSlug}/subscriptions.json`);
   };
   toggleEventParticipation = (postSlug: string) => {
     assertSlug(postSlug);
-    return this.postAction<unknown>(`/post/${postSlug}/participate/`);
+    return this.toggleAction<unknown>(`/post/${postSlug}/participants.json`);
   };
   upvoteComment = (commentId: string) => {
     assertUuid(commentId);
-    return this.postAction<unknown>(`/comment/${commentId}/upvote/`);
+    return this.request<unknown>(`/comment/${commentId}/votes.json`, { method: "POST" });
   };
   retractCommentVote = (commentId: string) => {
     assertUuid(commentId);
-    return this.postAction<unknown>(`/comment/${commentId}/retract_vote/`);
+    return this.request<unknown>(`/comment/${commentId}/votes.json`, { method: "DELETE" });
   };
   toggleFriend = (userSlug: string) => {
     assertSlug(userSlug);
-    return this.postAction<unknown>(`/user/${userSlug}/friend/`);
+    return this.toggleAction<unknown>(`/user/${userSlug}/friends.json`);
   };
   // NOTE: `toggle_mute_user` is intentionally NOT exposed. The upstream view
   // `users/views/muted.py::toggle_mute` is decorated with `@require_auth`
@@ -272,14 +271,14 @@ export class Vas3kClient {
   // does an SMTP send. None of that survives a Bearer-token API call.
   subscribeRoom = (roomSlug: string) => {
     assertSlug(roomSlug);
-    return this.postAction<unknown>(`/room/${roomSlug}/subscribe/`);
+    return this.toggleAction<unknown>(`/room/${roomSlug}/subscriptions.json`);
   };
   muteRoom = (roomSlug: string) => {
     assertSlug(roomSlug);
-    return this.postAction<unknown>(`/room/${roomSlug}/mute/`);
+    return this.toggleAction<unknown>(`/room/${roomSlug}/mutes.json`);
   };
   toggleProfileTag = (tagCode: string) => {
     assertSlug(tagCode);
-    return this.postAction<unknown>(`/profile/tag/${tagCode}/toggle/`);
+    return this.toggleAction<unknown>(`/profile/tags/${tagCode}.json`);
   };
 }

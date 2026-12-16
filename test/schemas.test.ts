@@ -227,9 +227,13 @@ it("postUpvoteResponseSchema accepts both timestamp=N and timestamp=0 (no-op)", 
   });
 });
 
-it("postRetractResponseSchema accepts success true|false", () => {
-  accepts(postRetractResponseSchema, { success: true, post: { upvotes: 6 } });
-  accepts(postRetractResponseSchema, { success: false, post: { upvotes: 6 } });
+it("postRetractResponseSchema accepts vote retraction envelope", () => {
+  accepts(postRetractResponseSchema, {
+    post: { upvotes: 6 },
+    is_voted: false,
+    upvoted_timestamp: 0,
+  });
+  accepts(postRetractResponseSchema, { post: { upvotes: 6 } });
 });
 
 it("profileTagActionResponseSchema accepts toggle status + tag record", () =>
