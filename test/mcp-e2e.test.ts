@@ -317,7 +317,7 @@ describe("MyMCPFull — write tools", () => {
   const call = (name: string, args: Record<string, unknown>) =>
     client.callTool({ name, arguments: args });
   const url = (i = 0) => fetchMock.mock.calls[i]?.[0] as string;
-  const method = (i = 0) => (fetchMock.mock.calls[i]?.[1] as RequestInit).method;
+  const method = (i = 0) => (fetchMock.mock.calls[i]?.[1] as RequestInit | undefined)?.method;
 
   it("listTools — 12 read + 11 write = 23 total", async () => {
     const { tools } = await client.listTools();
