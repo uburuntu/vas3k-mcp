@@ -212,7 +212,8 @@ describe("searchTagsResponseSchema", () => {
 
 describe("toggleActionResponseSchema", () => {
   it.each([["created"], ["deleted"]])("accepts status=%s", (s) =>
-    accepts(toggleActionResponseSchema, { status: s }));
+    accepts(toggleActionResponseSchema, { status: s }),
+  );
   it("rejects unknown status", () => rejects(toggleActionResponseSchema, { status: "toggled" }));
 });
 
